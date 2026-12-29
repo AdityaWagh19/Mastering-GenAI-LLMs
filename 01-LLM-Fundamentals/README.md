@@ -91,7 +91,7 @@ flowchart LR
 
 ## 5. Complexity, Latency, VRAM & Assumptions
 
-- **Self-Attention Complexity:** Full prefill scales as $O(L^2 d)$ in sequence length $L$ and hidden width $d$; with KV-cache, per-token decode attention is $O(L d)$ compute and $O(2 \cdot n_{\text{layers}} \cdot n_{\text{kv\_heads}} \cdot d_{\text{head}} \cdot L \cdot \text{bytes})$ memory.
+- **Self-Attention Complexity:** Full prefill scales as $O(L^2 d)$ in sequence length $L$ and hidden width $d$; with KV-cache, per-token decode attention is $O(L d)$ compute and $O(2 \cdot n_{\text{layers}} \cdot n_{\text{kv}} \cdot d_{\text{head}} \cdot L \cdot \text{bytes})$ memory.
 - **Model Footprint:** `Qwen2.5-0.5B` uses ~1.0 GB in FP16 (or ~2.0 GB in FP32 on CPU); `all-MiniLM-L6-v2` adds ~90 MB.
 - **Latency Trade-off:** Beam search (`num_beams=4`) multiplies decoding FLOPs and KV-cache footprint by ~4× versus greedy/sampling.
 - **Context Bounds & Assumptions:** Perplexity is evaluated on a truncated 1,024-token window for speed; WikiText-2 skews toward encyclopedic English, so fertility results will differ on code, JSON, or non-Latin scripts.

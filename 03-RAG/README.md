@@ -88,7 +88,7 @@ flowchart LR
 ## 5. Complexity, Latency, VRAM & Assumptions
 
 - **Index Size:** ~5.2K abstracts yield ~6K–8K chunks; 384-d float32 FAISS flat index occupies only ~10–12 MB in RAM.
-- **Query Complexity:** BM25 is $O(|Q| \cdot \text{avg\_postings})$; exact FAISS search is $O(N_{\text{chunks}} \cdot d)$; cross-encoder reranking is $O(K_{\text{cand}} \cdot L^2 d)$ per query—hence capping $K_{\text{cand}} = 25$.
+- **Query Complexity:** BM25 is $O(|Q| \cdot \text{postings})$; exact FAISS search is $O(N_{\text{chunks}} \cdot d)$; cross-encoder reranking is $O(K_{\text{cand}} \cdot L^2 d)$ per query—hence capping $K_{\text{cand}} = 25$.
 - **VRAM Footprint:** `bge-small` (~130 MB) + `bge-reranker-base` (~1.1 GB) + optional `Qwen2.5-1.5B` (~3.1 GB FP16).
 - **Assumptions:** Binary document-level relevance treats all supporting abstracts equally; real enterprise RAG must also handle access control (ACLs), document staleness, and tables/PDFs.
 
