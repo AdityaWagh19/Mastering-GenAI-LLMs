@@ -142,6 +142,10 @@ flowchart LR
   **A:** Combine hybrid search (BM25 + dense), cross-encoder reranking, strict grounding prompts (*"say I don't know if missing"*), citation checks, and RAGAS evaluation.
 - **Q: What is the difference between a bi-encoder and a cross-encoder?**
   **A:** A bi-encoder embeds query and document separately for fast vector indexing; a cross-encoder processes them jointly with cross-attention for higher accuracy at higher inference cost.
+- **Q: How does HNSW work in vector databases, and what is its main trade-off?**
+  **A:** HNSW builds layered navigable proximity graphs where sparse upper layers route fast to dense base layers in $O(\log N)$ query time—great recall/speed, at the cost of high RAM and slower index builds.
+- **Q: What is the "Lost in the Middle" problem, and how do you fix it?**
+  **A:** LLMs attend strongly to the start and end of long contexts while ignoring middle chunks; mitigate by reranking down to top-3–5 chunks, placing best hits at the edges, and compressing boilerplate.
 
 ## 9. Key Terms & Concepts
 

@@ -159,6 +159,8 @@ flowchart LR
   **A:** Each generated token only multiplies a single query vector against cached historical $K/V$ tensors, so the bottleneck shifts from FLOPs to streaming the entire KV-cache from HBM into compute cores on every step.
 - **Q: How do you reduce KV-cache memory explosion in production?**
   **A:** Grouped-Query Attention (GQA) shares $K/V$ heads across query groups, KV quantization (INT8/FP8/INT4) halves or quarters footprint, and PagedAttention (vLLM) eliminates fragmentation.
+- **Q: Compare Top-$k$, Top-$p$ (Nucleus), and Temperature sampling in one sentence each.**
+  **A:** Temperature rescales logit sharpness before softmax; Top-$k$ truncates to the $k$ likeliest tokens; Top-$p$ keeps the smallest token set summing to probability $\ge p$, adapting dynamically to uncertainty.
 
 ## 9. Key Terms & Concepts
 

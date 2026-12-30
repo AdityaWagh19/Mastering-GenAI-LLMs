@@ -142,6 +142,10 @@ flowchart LR
   **A:** Zero-Shot CoT triggers reasoning with a generic cue (*"Let's think step by step"*), while Few-Shot CoT supplies explicit worked trajectories that teach both format and reasoning style.
 - **Q: What is Prompt Injection, and how do you defend against it?**
   **A:** Untrusted user text hides instructions that override system rules; mitigate with clear XML/delimiter isolation, lightweight input classifiers, least-privilege tool access, and instruction-hierarchy training.
+- **Q: What is the hierarchy of reliability for getting strict JSON from an LLM?**
+  **A:** Worst-to-best: (1) prompt-only *"return JSON"*, (2) JSON mode (valid syntax, no schema), (3) **schema-constrained decoding / Structured Outputs** (logit masking against JSON Schema), backed by Pydantic validation + retry loops.
+- **Q: How do you make Self-Consistency cost-effective in production?**
+  **A:** Run a single fast pass first and trigger multi-path voting (`k=3–5`) only on low-confidence or high-stakes queries, pairing with early stopping or deterministic code verification.
 
 ## 9. Key Terms & Concepts
 

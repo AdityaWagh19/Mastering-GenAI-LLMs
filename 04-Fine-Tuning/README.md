@@ -126,6 +126,10 @@ flowchart LR
   **A:** NF4 (NormalFloat4) places quantization bins at equal-probability quantiles of a standard normal distribution, matching pretrained neural weight distributions with lower rounding error.
 - **Q: How does DPO differ from traditional RLHF (PPO)?**
   **A:** DPO skips training a separate reward model and unstable PPO rollouts, optimizing human preferences directly via a simple cross-entropy loss on `(prompt, chosen, rejected)` triplets.
+- **Q: When should you choose Fine-Tuning over RAG?**
+  **A:** Use **RAG** for dynamic, private, verifiable facts needing citations; use **Fine-Tuning** to adapt tone, output format/schema, specialized reasoning style, or compact domain behavior.
+- **Q: How do you prevent catastrophic forgetting during fine-tuning?**
+  **A:** Freeze base weights via PEFT/LoRA, mix general instruction data into narrow domain datasets, use conservative learning rates, and monitor held-out general benchmarks alongside task loss.
 
 ## 9. Key Terms & Concepts
 

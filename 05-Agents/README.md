@@ -131,6 +131,10 @@ flowchart LR
   **A:** Enforce hard `max_steps`/recursion limits, per-session token budgets, wall-clock timeouts, duplicate-action detection, and response caching.
 - **Q: What is indirect prompt injection in agents, and how do you mitigate it?**
   **A:** Untrusted external data (emails, web pages, PDFs) embeds instructions that hijack the agent's next tool call; defend with context separation, sandboxed tools, least privilege, and human-in-the-loop gates for write actions.
+- **Q: How do short-term (working) memory and episodic/long-term memory differ?**
+  **A:** Short-term memory lives inside the bounded context window scratchpad; episodic/long-term memory persists facts or past trajectories in an external KV or vector store across steps and sessions.
+- **Q: What is the difference between `pass@k` and `pass^k` for agent evaluation?**
+  **A:** `pass@k` measures whether *at least one* of $k$ trials succeeds (great for stateless code gen); `pass^k` measures whether the agent succeeds across *all* $k$ consecutive trials (critical for reliable production tool use).
 
 ## 9. Key Terms & Concepts
 

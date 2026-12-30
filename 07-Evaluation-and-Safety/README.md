@@ -131,6 +131,10 @@ flowchart LR
   **A:** Intrinsic hallucinations directly contradict the given source context; extrinsic hallucinations fabricate plausible claims that are absent from and unverifiable by the source.
 - **Q: How do you design defense-in-depth guardrails for an enterprise LLM app?**
   **A:** Layer three stages: fast input guardrails (PII scrubbing, injection/safety classifiers), prompt/context boundaries (delimiter isolation, least privilege), and output guardrails (groundedness checks, toxicity filters, schema enforcement).
+- **Q: What are the three core metrics of the RAGAS Triad?**
+  **A:** **Context Precision/Recall** (did retrieval pull the right chunks?), **Faithfulness / Groundedness** (are claims entailed solely by context?), and **Answer Relevance** (does the reply actually answer the question?).
+- **Q: How do you defend against PII leakage in multi-tenant LLM systems?**
+  **A:** Scrub PII with regex/NER at ingestion and log boundaries, enforce strict tenant-scoped retrieval filters so Tenant A never sees Tenant B's chunks, and audit outputs before persistence.
 
 ## 9. Key Terms & Concepts
 

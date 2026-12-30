@@ -117,6 +117,10 @@ flowchart LR
   **A:** Fixed low-resolution encoders blur small text, while naive high-resolution patching explodes visual token counts and prefill latency. Dynamic-resolution patching and tiled crops solve this trade-off.
 - **Q: How do you protect a VLM assistant from unsafe visual inputs or visual prompt injection?**
   **A:** Run a fast lightweight image-safety/OCR guardrail on downsampled frames before the main VLM, and isolate extracted image text as untrusted data rather than system instructions.
+- **Q: How does LLaVA's MLP projector differ from BLIP-2's Q-Former?**
+  **A:** LLaVA's MLP keeps all visual patch tokens (simple, high visual fidelity, longer context); a Q-Former compresses patches into a fixed small set of learnable query tokens (lower LLM memory, risk of dropping fine text).
+- **Q: How does SigLIP improve upon CLIP?**
+  **A:** SigLIP replaces CLIP's global softmax InfoNCE loss with independent pairwise sigmoid loss, removing full-batch normalization bottlenecks and scaling better to large batches with stronger OCR/chart features.
 
 ## 9. Key Terms & Concepts
 
