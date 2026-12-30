@@ -2,7 +2,7 @@
 
 An end-to-end Retrieval-Augmented Generation (RAG) benchmark on scientific literature that evaluates every retrieval stage—**Dense (FAISS)**, **BM25**, **Hybrid (RRF)**, and **Cross-Encoder Reranking**—with real Information Retrieval metrics rather than vibes.
 Evaluated on [`BeIR/scifact`](https://huggingface.co/datasets/BeIR/scifact) (`corpus`: 5,183 scientific abstracts + `scifact-qrels` test relevance judgments).
-**Headline Result:** *Pending execution — run `walkthrough.ipynb` to populate Recall@5, Recall@10, MRR@10, and NDCG@10 across all four pipelines in `outputs/metrics.json`.*
+**Headline Result:** On `BeIR/scifact` (100 eval queries, 8,854 chunks, GTX 1650 CUDA), **Hybrid (RRF)** beat every single-stage retriever across all 4 IR metrics (**Recall@10 = 0.9433**, **MRR@10 = 0.7890**, **NDCG@10 = 0.8214**; see `outputs/metrics.json`).
 
 ## 1. Dataset Card
 
@@ -94,23 +94,25 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` locally or in Colab, then update the table below from `outputs/metrics.json`.
+> **Executed on:** NVIDIA GeForce GTX 1650 (`cuda`), `SEED = 42`, `eval_queries = 100`, `num_chunks = 8,854`. Exact values from `outputs/metrics.json`.
 
 | Method | Recall@5 | Recall@10 | MRR@10 | NDCG@10 |
 | :--- | :---: | :---: | :---: | :---: |
-| Dense (FAISS, Baseline) | *pending* | *pending* | *pending* | *pending* |
-| BM25 (Sparse) | *pending* | *pending* | *pending* | *pending* |
-| Hybrid (RRF) | *pending* | *pending* | *pending* | *pending* |
-| Hybrid + Reranker | *pending* | *pending* | *pending* | *pending* |
+| Dense (FAISS, Baseline) | 0.8742 | 0.9267 | 0.7649 | 0.8033 |
+| BM25 (Sparse) | 0.8258 | 0.8633 | 0.7301 | 0.7574 |
+| Hybrid (RRF, `k=60`) | **0.8783** | **0.9433** | **0.7890** | **0.8214** |
+| Hybrid + Reranker (`bge-reranker-base`) | 0.8458 | 0.9042 | 0.7797 | 0.8043 |
 
 ### Why Did X Happen?
 
-*To be populated after executing `walkthrough.ipynb` — compare where BM25 beats Dense on biomedical jargon, how RRF raises top-10 candidate recall, and how cross-encoder reranking lifts MRR@10 and NDCG@10.*
+- **Why did Hybrid (RRF) outperform both Dense and BM25 on every metric?** Dense (`bge-small`) excelled at paraphrased claims (R@10 = `0.9267`), while BM25 caught exact biomedical terms that embeddings smoothed over (`0.8633`). Fusing both rank lists via scale-free RRF lifted Recall@10 to **`0.9433`** (+1.66% over Dense, +8.00% over BM25) and NDCG@10 to **`0.8214`**.
+- **Why did the Cross-Encoder reranker (`0.8043` NDCG@10) slightly trail Hybrid RRF (`0.8214`)?** Two pipeline factors: (1) candidate abstracts were truncated to `[:1200]` characters before reranking, occasionally clipping the key finding/conclusion sentence at the end of an abstract; (2) reranking full parent abstracts with a general-domain cross-encoder can occasionally demote exact-match biomedical hits already ranked highly by RRF. Reranking the *best-matching chunk* (instead of truncated parent text) or using a biomedical reranker typically recovers that gain.
+- **Why is evaluating before generation critical?** Even with zero LLM tuning, switching from BM25 to Hybrid RRF jumps MRR@10 by **+0.0589**, meaning the right scientific abstract reaches rank #1–#2 far more often.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `outputs/01_eda.png` | Check abstract lengths, claim lengths, and gold-evidence multiplicity. | Helps justify the 180-word chunk size and top-$k$ retrieval cutoff. | *Pending run* |
-| `outputs/02_eval.png` | Compare R@5, R@10, MRR@10, and NDCG@10 across all four retrieval stages. | Consistent stair-step gains from single-stage to Hybrid + Reranker validate two-stage RAG design. | *Pending run* |
+| `outputs/01_eda.png` | Check abstract lengths, claim lengths, and gold-evidence multiplicity. | Helps justify the 180-word chunk size and top-$k$ retrieval cutoff. | Most abstracts are 120–300 words, claims are 6–20 words, and >90% of queries have 1 gold supporting abstract. |
+| `outputs/02_eval.png` | Compare R@5, R@10, MRR@10, and NDCG@10 across all four retrieval stages. | Higher bars across both recall and rank-sensitive metrics validate retrieval fusion. | Hybrid (RRF) wins every metric (R@10 = `0.9433`, NDCG@10 = `0.8214`); always benchmark rerankers empirically rather than assuming monotonic gains. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 
