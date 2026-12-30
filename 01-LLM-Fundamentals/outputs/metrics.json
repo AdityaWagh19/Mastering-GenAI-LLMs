@@ -1,0 +1,73 @@
+{
+  "module": "01-LLM-Fundamentals",
+  "dataset": "Salesforce/wikitext/wikitext-2-raw-v1",
+  "lm_model": "Qwen/Qwen2.5-0.5B",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "device": "cuda",
+  "seed": 42,
+  "validation_perplexity": 19.946,
+  "tokenization": [
+    {
+      "tokenizer": "tiktoken (cl100k_base)",
+      "total_tokens": 19084,
+      "tokens_per_word": 1.163,
+      "chars_per_token": 4.573
+    },
+    {
+      "tokenizer": "gpt2 (BPE)",
+      "total_tokens": 18423,
+      "tokens_per_word": 1.123,
+      "chars_per_token": 4.738
+    },
+    {
+      "tokenizer": "Qwen/Qwen2.5-0.5B",
+      "total_tokens": 19858,
+      "tokens_per_word": 1.21,
+      "chars_per_token": 4.395
+    }
+  ],
+  "decoding": [
+    {
+      "strategy": "Greedy",
+      "distinct_1": 0.336,
+      "distinct_2": 0.533,
+      "repetition_3gram": 0.343,
+      "latency_s": 46.99
+    },
+    {
+      "strategy": "Temp=0.7",
+      "distinct_1": 0.466,
+      "distinct_2": 0.809,
+      "repetition_3gram": 0.043,
+      "latency_s": 22.96
+    },
+    {
+      "strategy": "Temp=1.2",
+      "distinct_1": 0.603,
+      "distinct_2": 0.957,
+      "repetition_3gram": 0.0,
+      "latency_s": 23.74
+    },
+    {
+      "strategy": "Top-k (k=40)",
+      "distinct_1": 0.489,
+      "distinct_2": 0.828,
+      "repetition_3gram": 0.077,
+      "latency_s": 24.13
+    },
+    {
+      "strategy": "Top-p (p=0.9)",
+      "distinct_1": 0.476,
+      "distinct_2": 0.843,
+      "repetition_3gram": 0.062,
+      "latency_s": 25.41
+    },
+    {
+      "strategy": "Beam (n=4)",
+      "distinct_1": 0.474,
+      "distinct_2": 0.794,
+      "repetition_3gram": 0.01,
+      "latency_s": 27.58
+    }
+  ]
+}

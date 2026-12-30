@@ -2,7 +2,7 @@
 
 A self-contained engineering lab exploring the three foundational mechanics of modern Large Language Models—**subword tokenization**, **dense embedding geometry**, and **autoregressive decoding**—on curated Wikipedia prose.
 Evaluated on [`Salesforce/wikitext`](https://huggingface.co/datasets/Salesforce/wikitext) (`wikitext-2-raw-v1`: ~36.7K train / 3.7K val / 4.3K test lines, ~2M tokens; scalable to `wikitext-103-raw-v1`).
-**Headline Result:** *Pending execution — run `walkthrough.ipynb` to populate exact fertility, retrieval similarity, decoding diversity, and validation perplexity from `outputs/metrics.json`.*
+**Headline Result:** On `wikitext-2-raw-v1` (CUDA, `SEED = 42`), `Qwen/Qwen2.5-0.5B` achieved a validation perplexity of **19.95**; switching from **Greedy** to **Top-p (`p=0.9`)** raised Distinct-2 diversity from **0.533 → 0.843** while cutting 3-gram repetition from **0.343 → 0.062** (see `outputs/metrics.json`).
 
 ## 1. Dataset Card
 
@@ -98,25 +98,36 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` locally or in Colab, then replace the placeholder values below with exact numbers from `outputs/metrics.json`.
+> **Executed on:** NVIDIA GeForce GTX 1650 (`cuda`), `SEED = 42`, `FAST_DEV_RUN = True`. All values below are sourced directly from `outputs/metrics.json`.
+
+**Validation Perplexity (`Qwen/Qwen2.5-0.5B`, 1024-token window):** `19.946`
+
+| Tokenizer | Total Tokens | Tokens / Word (Fertility) | Chars / Token |
+| :--- | :---: | :---: | :---: |
+| `gpt2` (BPE) | 18,423 | **1.123** | **4.738** |
+| `tiktoken` (`cl100k_base`) | 19,084 | 1.163 | 4.573 |
+| `Qwen/Qwen2.5-0.5B` | 19,858 | 1.210 | 4.395 |
 
 | Strategy | Distinct-1 | Distinct-2 | 3-Gram Rep. Rate | Latency (s) |
 | :--- | :---: | :---: | :---: | :---: |
-| Greedy (Baseline) | *pending* | *pending* | *pending* | *pending* |
-| Temp = 0.7 | *pending* | *pending* | *pending* | *pending* |
-| Temp = 1.2 | *pending* | *pending* | *pending* | *pending* |
-| Top-$k$ ($k=40$) | *pending* | *pending* | *pending* | *pending* |
-| Top-$p$ ($p=0.9$) | *pending* | *pending* | *pending* | *pending* |
-| Beam ($n=4$) | *pending* | *pending* | *pending* | *pending* |
+| Greedy (Baseline) | 0.336 | 0.533 | 0.343 | 46.99 |
+| Temp = 0.7 | 0.466 | 0.809 | 0.043 | 22.96 |
+| Temp = 1.2 | **0.603** | **0.957** | **0.000** | 23.74 |
+| Top-$k$ ($k=40$) | 0.489 | 0.828 | 0.077 | 24.13 |
+| Top-$p$ ($p=0.9$) | 0.476 | 0.843 | 0.062 | 25.41 |
+| Beam ($n=4$, no-repeat-3) | 0.474 | 0.794 | 0.010 | 27.58 |
 
 ### Why Did X Happen?
 
-*To be populated after executing `walkthrough.ipynb` — analyze why greedy produces higher 3-gram repetition, how temperature reshapes Distinct-2 vs. coherence, and why larger modern vocabularies lower tokens/word compared to GPT-2.*
+- **Why did Greedy repeat 34.3% of 3-grams?** Always choosing $\arg\max_i p_i$ traps a small 0.5B model in high-probability local cycles. Adding stochasticity (`Temp=0.7`) immediately collapses repetition from **0.343 → 0.043** (nearly an 8× drop), and `no_repeat_ngram_size=3` in Beam search keeps it at **0.010**.
+- **Why was Greedy slower (46.99s) than Sampling (~23–25s)?** In this run, Greedy was the very first generation call, paying one-time CUDA kernel warm-up overhead (`~23s`), whereas subsequent calls ran on already-warmed kernels.
+- **Why did `Temp=1.2` hit Distinct-2 = 0.957 and Rep-3 = 0.000?** Flattening the logit distribution injects mass into tail tokens, maximizing n-gram novelty—but diversity alone does not guarantee factual coherence. `Top-p (p=0.9)` provides a balanced middle ground (Distinct-2 = **0.843**, Rep-3 = **0.062**).
+- **Why did `gpt2` show slightly lower fertility (1.123) than `Qwen2.5-0.5B` (1.210) on WikiText-2?** WikiText-2 is heavily English Wikipedia prose with space-tokenized punctuation artifacts (` , `, ` . `). `gpt2`'s English-centric merges compress those patterns slightly tighter, whereas `Qwen2.5`'s vocabulary spends capacity on multilingual scripts, code, and individual digits (which raises token count on numbers).
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `outputs/01_eda.png` | Verify paragraph lengths, word-to-token scaling, and section skew before experiments. | Steep scatter slope means higher subword fertility; heavy right tail indicates long paragraphs. | *Pending run* |
-| `outputs/02_eval.png` | Compare tokenizer fertility, embedding clusters (PCA), and decoding diversity vs. repetition side by side. | Lower tokens/word is denser; tighter same-section PCA clusters indicate semantic cohesion; high Distinct-2 with low Rep-3 signals balanced generation. | *Pending run* |
+| `outputs/01_eda.png` | Verify paragraph lengths, word-to-token scaling, and section skew before experiments. | Steep scatter slope means higher subword fertility; heavy right tail indicates long paragraphs. | Most paragraphs are 80–220 `cl100k` tokens with a nearly linear word-to-token relationship; *History*, *Background*, and *Reception* are the most common sections. |
+| `outputs/02_eval.png` | Compare tokenizer fertility, embedding clusters (PCA), and decoding diversity vs. repetition side by side. | Lower tokens/word is denser; tighter same-section PCA clusters indicate semantic cohesion; high Distinct-2 with low Rep-3 signals balanced generation. | `gpt2` is densest on English WikiText (1.123 tok/word), PCA projections overlap across generic Wikipedia headings (*Other* dominates), and stochastic/beam decoding eliminate Greedy's 0.343 repetition spike. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 
