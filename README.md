@@ -1,4 +1,8 @@
-# Mastering-GenAI-LLMs
+<p align="center"><img src="./readme.jpg" alt="Mastering GenAI & LLMs" width="100%" /></p>
+
+I built this repository to learn practical Generative AI and LLM engineering from the ground up—by implementing real, self-contained projects across every layer of the modern stack instead of relying on toy snippets. Each folder pairs a reproducible notebook with grounded theory, real benchmarks, failure analysis, and production trade-offs.
+
+IT'S A GREAT LOCK-IN SEASON.
 
 ## Repository Structure
 
