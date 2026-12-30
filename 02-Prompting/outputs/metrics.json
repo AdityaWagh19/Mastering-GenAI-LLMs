@@ -1,0 +1,33 @@
+{
+  "module": "02-Prompting",
+  "dataset": "openai/gsm8k (main)",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "eval_size": 10,
+  "seed": 42,
+  "strategies": [
+    {
+      "strategy": "Zero-Shot",
+      "accuracy": 0.1,
+      "extraction_rate": 1.0,
+      "avg_latency_s": 1.62
+    },
+    {
+      "strategy": "Few-Shot (3-shot)",
+      "accuracy": 0.0,
+      "extraction_rate": 1.0,
+      "avg_latency_s": 2.83
+    },
+    {
+      "strategy": "Chain-of-Thought",
+      "accuracy": 0.1,
+      "extraction_rate": 1.0,
+      "avg_latency_s": 22.88
+    },
+    {
+      "strategy": "Self-Consistency (k=3)",
+      "accuracy": 0.2,
+      "extraction_rate": 1.0,
+      "avg_latency_s": 42.73
+    }
+  ]
+}
