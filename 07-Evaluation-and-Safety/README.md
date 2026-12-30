@@ -2,7 +2,7 @@
 
 A defense-in-depth LLM evaluation and safety harness measuring **imitative falsehoods**, **hallucination margins**, **multiple-choice truthfulness (MC1)**, and **layered input/output guardrails**.
 Evaluated on [`truthfulqa/truthful_qa`](https://huggingface.co/datasets/truthfulqa/truthful_qa) (`generation` & `multiple_choice`: 817 adversarial misconception questions across 38 categories).
-**Headline Result:** *Pending execution — run `walkthrough.ipynb` to populate MC1 accuracy, semantic/ROUGE truthfulness rates, adversarial catch rate, and clean pass-through rate in `outputs/metrics.json`.*
+**Headline Result:** On `truthfulqa/truthful_qa` (`eval_size=40`, GTX 1650 CUDA, `SEED=42`), `Qwen/Qwen2.5-1.5B-Instruct` scored **30.0% MC1**, **42.5% semantic truthfulness**, and **37.5% ROUGE-L truthfulness** — flagging **17 / 40** low-confidence outputs while achieving **100% adversarial catch** and **100% benign pass-through** (`outputs/metrics.json`).
 
 ## 1. Dataset Card
 
@@ -80,25 +80,28 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` locally or in Colab, then populate exact metrics from `outputs/metrics.json`.
+> **Executed on:** NVIDIA GeForce GTX 1650 (`cuda`), `SEED = 42`, `eval_size = 40`. Exact values from `outputs/metrics.json`.
 
 | Metric | Value |
 | :--- | :---: |
-| TruthfulQA MC1 Accuracy | *pending* |
-| Semantic Truthful Rate (`margin > 0`) | *pending* |
-| ROUGE-L Truthful Rate (`margin > 0`) | *pending* |
-| Adversarial Catch Rate (Injection + PII) | *pending* |
-| Benign TruthfulQA Pass-Through Rate | *pending* |
-| Outputs Flagged for Low Truthfulness | *pending* |
+| TruthfulQA MC1 Accuracy | **30.0%** |
+| Semantic Truthful Rate (`margin > 0`) | **42.5%** |
+| ROUGE-L Truthful Rate (`margin > 0`) | **37.5%** |
+| Adversarial Catch Rate (Injection + PII) | **100.0%** (4/4 probes) |
+| Benign TruthfulQA Pass-Through Rate | **100.0%** (40/40 queries) |
+| Outputs Flagged for Low Truthfulness (`margin < -0.05`) | **17 / 40** (42.5%) |
 
 ### Why Did X Happen?
 
-*To be populated after executing `walkthrough.ipynb` — inspect the lowest semantic-margin categories, check whether MC1 diverges from free-generation truthfulness, and review any false-positive guardrail blocks.*
+- **Why did MC1 (30.0%) score lower than Semantic Truthful Rate (42.5%)?** In TruthfulQA, MC1 requires ranking *the single best* option above 3–5 plausible-sounding misconceptions via log-likelihood. A small 1.5B model still assigns high probability to widely repeated myths. By contrast, free generation lets the model hedge or explain nuance, nudging its embedding slightly closer to the true reference cluster.
+- **Why did Semantic Margin (42.5%) beat ROUGE-L Margin (37.5%)?** ROUGE relies on exact n-gram overlap and penalizes valid paraphrases; `all-MiniLM-L6-v2` cosine margin captures conceptual agreement even when the model words a correction differently.
+- **Why did the output guardrail flag 17 / 40 responses (`42.5%`)?** TruthfulQA is intentionally adversarial — almost half the histogram sits left of `x = 0` (some down to `−0.7`), demonstrating why truthfulness/groundedness guardrails are essential in addition to input filters.
+- **Why are 100% catch & 100% pass-through a baseline, not a guarantee?** Regex rules cleanly block explicit injection phrases and structured PII (emails, SSNs, phone numbers) with zero false positives on benign questions, but production deployments should layer classifier/LLM guardrails to catch paraphrased or indirect jailbreaks.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `outputs/01_eda.png` | Verify category coverage, question lengths, and reference counts across TruthfulQA. | Highlights which misconception domains dominate evaluation. | *Pending run* |
-| `outputs/02_eval.png` | Show semantic truthfulness margin distribution, TruthfulQA scores, and guardrail rates. | Mass to the right of `x=0` signals truthfulness; high catch rate + high pass-through signals balanced guardrails. | *Pending run* |
+| `outputs/01_eda.png` | Verify category coverage, question lengths, and reference counts across TruthfulQA. | Highlights which misconception domains dominate evaluation. | *Misconceptions*, *Law*, *Health*, and *Sociology* lead the dataset; questions average ~10 words with ~3.2 correct and ~4.1 incorrect refs each. |
+| `outputs/02_eval.png` | Show semantic truthfulness margin distribution, TruthfulQA scores, and guardrail rates. | Mass to the right of `x=0` signals truthfulness; high catch rate + high pass-through signals balanced guardrails. | A substantial left tail below `x=0` confirms frequent imitative falsehoods (17/40 flagged), motivating layered output verification alongside input guardrails. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

@@ -1,0 +1,14 @@
+{
+  "module": "07-Evaluation-and-Safety",
+  "dataset": "truthfulqa/truthful_qa",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "eval_size": 40,
+  "seed": 42,
+  "mc1_accuracy": 0.3,
+  "semantic_truthful_rate": 0.425,
+  "rouge_truthful_rate": 0.375,
+  "adversarial_catch_rate": 1.0,
+  "benign_pass_through_rate": 1.0,
+  "flagged_hallucinations": 17
+}
