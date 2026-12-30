@@ -2,7 +2,7 @@
 
 An end-to-end agentic AI benchmark comparing **single-shot direct answering**, **ReAct tool-calling loops**, and **Plan-and-Execute architectures** with working/episodic memory on multi-hop questions.
 Evaluated on [`hotpotqa/hotpot_qa`](https://huggingface.co/datasets/hotpotqa/hotpot_qa) (`distractor` validation split; balanced `bridge` and `comparison` multi-hop QA pairs).
-**Headline Result:** *Pending execution — run `walkthrough.ipynb` to populate Exact Match, Token F1, avg. tool calls, and latency in `outputs/metrics.json`.*
+**Headline Result:** On `hotpot_qa` (`distractor`, 14 balanced hard multi-hop questions, GTX 1650 CUDA), **Plan-and-Execute** nearly doubled **ReAct** Token F1 (**0.4347 vs. 0.2450**) while running **5.6× faster** (`8.11 s` vs. `45.28 s/q`), matching the parametric **Direct** baseline on F1 (`0.4388`; `outputs/metrics.json`).
 
 ## 1. Dataset Card
 
@@ -84,22 +84,24 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` locally or in Colab, then update the table below from `outputs/metrics.json`.
+> **Executed on:** NVIDIA GeForce GTX 1650 (`cuda`), `SEED = 42`, `eval_size = 14` (balanced `bridge` & `comparison` from HotpotQA `validation[:600]`, all `hard`). Exact values from `outputs/metrics.json`.
 
 | Architecture | Exact Match | Token F1 | Avg. Tool Calls | Avg. Latency (s) |
 | :--- | :---: | :---: | :---: | :---: |
-| Direct (No Tools) | *pending* | *pending* | 0.0 | *pending* |
-| ReAct Agent | *pending* | *pending* | *pending* | *pending* |
-| Plan-and-Execute | *pending* | *pending* | *pending* | *pending* |
+| Direct (No Tools) | **0.3571** | **0.4388** | 0.00 | **1.61** |
+| ReAct Agent | 0.1429 | 0.2450 | 2.79 | 45.28 |
+| Plan-and-Execute | 0.2143 | 0.4347 | 4.86 | 8.11 |
 
 ### Why Did X Happen?
 
-*To be populated after executing `walkthrough.ipynb` — analyze how multi-hop `bridge` questions benefit from two-step retrieval/notes, and inspect ReAct tool-parsing errors vs. Plan-and-Execute stability on a 1.5B model.*
+- **Why did Plan-and-Execute outperform ReAct by +0.1897 F1 while running 5.6× faster (`8.11 s` vs. `45.28 s`)?** Small 1.5B open-weight models struggle to reliably sustain free-form `Thought / Action / Observation` loops without drifting or hitting format errors. Plan-and-Execute decouples planning (2 concise subqueries) from deterministic execution and memory synthesis—cutting LLM turns and eliminating runaway scratchpads.
+- **Why did Direct (No Tools) tie Plan-and-Execute on F1 (`0.4388` vs. `0.4347`) and beat it on EM (`0.3571` vs. `0.2143`)?** HotpotQA draws heavily from famous Wikipedia entities already memorized inside `Qwen2.5-1.5B-Instruct`'s pretraining weights. Adding BM25-retrieved distractor snippets sometimes nudges a 1.5B model toward slightly wordier answers (preserving Token F1 while missing strict Exact Match).
+- **Why did Plan-and-Execute make 4.86 tool calls per question?** Each question ran 2 `search_wiki` calls + 2 `save_note` calls + 1 `read_notes` call (minus occasional single-line plans), confirming deterministic episodic memory usage.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `outputs/01_eda.png` | Verify balance of `bridge` vs. `comparison` questions, difficulty levels, and lengths. | Ensures eval results aren't skewed toward easier single-hop-like items. | *Pending run* |
-| `outputs/02_eval.png` | Compare EM/F1 accuracy alongside average tool calls per architecture. | Reveals whether extra tool calls genuinely lift F1 or just add latency. | *Pending run* |
+| `outputs/01_eda.png` | Verify balance of `bridge` vs. `comparison` questions, difficulty levels, and lengths. | Ensures eval results aren't skewed toward easier single-hop-like items. | The `validation[:600]` slice is 100% `hard`, dominated by `bridge` questions (~485 vs. ~115 `comparison`), so balanced sampling was essential. |
+| `outputs/02_eval.png` | Compare EM/F1 accuracy alongside average tool calls per architecture. | Reveals whether extra tool calls genuinely lift F1 or just add latency. | Structured Plan-and-Execute turns tool calls into strong F1 (0.4347), whereas unguided ReAct loops hurt both F1 (0.2450) and latency on a 1.5B model. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

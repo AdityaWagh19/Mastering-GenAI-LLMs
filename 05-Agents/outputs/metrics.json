@@ -1,0 +1,30 @@
+{
+  "module": "05-Agents",
+  "dataset": "hotpotqa/hotpot_qa (distractor)",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "eval_size": 14,
+  "seed": 42,
+  "architectures": [
+    {
+      "architecture": "Direct (No Tools)",
+      "exact_match": 0.3571,
+      "token_f1": 0.4388,
+      "avg_tool_calls": 0.0,
+      "avg_latency_s": 1.61
+    },
+    {
+      "architecture": "ReAct Agent",
+      "exact_match": 0.1429,
+      "token_f1": 0.245,
+      "avg_tool_calls": 2.79,
+      "avg_latency_s": 45.28
+    },
+    {
+      "architecture": "Plan-and-Execute",
+      "exact_match": 0.2143,
+      "token_f1": 0.4347,
+      "avg_tool_calls": 4.86,
+      "avg_latency_s": 8.11
+    }
+  ]
+}
