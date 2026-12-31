@@ -1,0 +1,21 @@
+{
+  "module": "06-Multimodal",
+  "dataset": "HuggingFaceM4/ChartQA",
+  "model": "HuggingFaceTB/SmolVLM-500M-Instruct",
+  "eval_size": 16,
+  "seed": 42,
+  "strategies": [
+    {
+      "strategy": "Direct Prompting",
+      "exact_match": 0.4375,
+      "relaxed_acc_5pct": 0.4375,
+      "avg_latency_s": 11.58
+    },
+    {
+      "strategy": "Visual CoT",
+      "exact_match": 0.5625,
+      "relaxed_acc_5pct": 0.5625,
+      "avg_latency_s": 11.46
+    }
+  ]
+}

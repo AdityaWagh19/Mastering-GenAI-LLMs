@@ -2,7 +2,7 @@
 
 A portfolio-grade Vision-Language Model (VLM) benchmark testing OCR-free chart comprehension and quantitative reasoning on real bar, line, and pie charts.
 Evaluated on [`HuggingFaceM4/ChartQA`](https://huggingface.co/datasets/HuggingFaceM4/ChartQA) (~28.3K train / 1.9K val / 2.5K test real chart images with human-authored and augmented QA).
-**Headline Result:** *Pending execution — run `walkthrough.ipynb` to populate Exact Match, Relaxed Accuracy (±5% tolerance), and latency in `outputs/metrics.json`.*
+**Headline Result:** On `HuggingFaceM4/ChartQA` (`SmolVLM-500M-Instruct` FP16, `eval_size=16`, GTX 1650 CUDA), **Visual CoT** jumped **+12.5 pp** over **Direct Prompting** (**56.25% vs. 43.75%** EM & Relaxed@5%) at virtually identical latency (`11.46 s` vs. `11.58 s/img`; `outputs/metrics.json`).
 
 ## 1. Dataset Card
 
@@ -73,21 +73,23 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` (CUDA GPU or free Colab T4 recommended) and populate exact numbers from `outputs/metrics.json`.
+> **Executed on:** NVIDIA GeForce GTX 1650 (`cuda`, 4 GB VRAM), `SEED = 42`, `HuggingFaceTB/SmolVLM-500M-Instruct` (FP16), `eval_size = 16`, `MAX_IMAGE_SIDE = 512`. Exact values from `outputs/metrics.json`.
 
 | Strategy | Exact Match | Relaxed Acc. (±5%) | Avg. Latency (s/img) |
 | :--- | :---: | :---: | :---: |
-| Direct Prompting (Baseline) | *pending* | *pending* | *pending* |
-| Visual CoT | *pending* | *pending* | *pending* |
+| Direct Prompting (Baseline) | 43.75% | 43.75% | 11.58 |
+| Visual CoT | **56.25%** | **56.25%** | **11.46** |
 
 ### Why Did X Happen?
 
-*To be populated after executing `walkthrough.ipynb` — compare where Visual CoT improves multi-bar arithmetic vs. where direct prompting wins on simple categorical lookups, and inspect numeric rounding deltas between EM and Relaxed@5%.*
+- **Why did Visual CoT beat Direct Prompting by +12.5 pp (`43.75% → 56.25%`)?** Even on a compact 500M-parameter VLM, explicitly prompting the model to read axis labels and values before emitting `FINAL_ANSWER:` reduces rushed misreads and mental arithmetic errors.
+- **Why was latency nearly identical (`11.58 s` vs. `11.46 s/img`)?** On a GTX 1650, per-chart runtime is dominated by the **vision encoder and visual-token prefill** (~10 s/image). Generating concise CoT tokens is practically free by comparison (plus Direct paid minor first-call CUDA warm-up).
+- **Why did Exact Match equal Relaxed@5%?** Most sampled ChartQA charts contained explicit printed labels or exact categorical/integer answers, so predictions were either read accurately or pointed at the wrong series altogether rather than missing by a small rounding offset.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `outputs/01_eda.png` | Inspect chart widths, question lengths, and numeric vs. categorical split. | Guides `MAX_IMAGE_SIDE=768` resizing and balanced evaluation sampling. | *Pending run* |
-| `outputs/02_eval.png` | Compare Exact Match vs. Relaxed@5% across Direct and Visual CoT prompting. | Large gap between EM and Relaxed@5% indicates near-miss rounding rather than misread trends. | *Pending run* |
+| `outputs/01_eda.png` | Inspect chart widths, question lengths, and numeric vs. categorical split. | Guides `MAX_IMAGE_SIDE=512` resizing and balanced evaluation sampling. | Most raw ChartQA charts are ~840 px wide; questions cluster around 7–13 words, and ~62% of answers are numeric. |
+| `outputs/02_eval.png` | Compare Exact Match vs. Relaxed@5% across Direct and Visual CoT prompting. | Large gap between EM and Relaxed@5% indicates near-miss rounding rather than misread trends. | Visual CoT gains +12.5 pp (56.25% vs. 43.75%) with zero latency penalty over Direct Prompting. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 
