@@ -1,0 +1,36 @@
+{
+  "module": "04-Fine-Tuning",
+  "dataset": "databricks/databricks-dolly-15k",
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "device": "cuda",
+  "has_bitsandbytes": true,
+  "train_samples": 180,
+  "val_samples": 32,
+  "seed": 42,
+  "results": [
+    {
+      "model": "Base (Untuned)",
+      "val_perplexity": 16.832,
+      "rougeL": 0.1601,
+      "peak_vram_gb": 1.4,
+      "trainable_pct": 0.0,
+      "train_time_s": 0.0
+    },
+    {
+      "model": "LoRA (r=16)",
+      "val_perplexity": 12.022,
+      "rougeL": 0.1711,
+      "peak_vram_gb": 2.01,
+      "trainable_pct": 0.436,
+      "train_time_s": 311.5
+    },
+    {
+      "model": "QLoRA (4-bit NF4)",
+      "val_perplexity": 20.458,
+      "rougeL": 0.1238,
+      "peak_vram_gb": 2.75,
+      "trainable_pct": 0.682,
+      "train_time_s": 56.4
+    }
+  ]
+}

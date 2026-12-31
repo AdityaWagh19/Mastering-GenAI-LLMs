@@ -2,7 +2,7 @@
 
 A parameter-efficient fine-tuning (PEFT) benchmark comparing an **untuned base model**, **16-bit LoRA**, and **4-bit NF4 QLoRA** on human-written instructions across 8 task categories.
 Evaluated on [`databricks/databricks-dolly-15k`](https://huggingface.co/datasets/databricks/databricks-dolly-15k) (15,011 human-authored instruction-response pairs, CC-BY-SA-3.0).
-**Headline Result:** *Pending execution — run `walkthrough.ipynb` to populate validation perplexity, ROUGE-L, trainable parameter %, peak VRAM, and training time in `outputs/metrics.json`.*
+**Headline Result:** On `databricks/databricks-dolly-15k` (`Qwen2.5-0.5B-Instruct`, 180 train / 32 val, GTX 1650 CUDA), **LoRA (`r=16`)** cut validation perplexity by **28.6%** (**16.832 → 12.022**) and improved ROUGE-L (**0.1601 → 0.1711**) training just **0.436%** of weights, while **4-bit NF4 QLoRA** trained **5.5× faster** (`56.4 s` vs. `311.5 s`; `outputs/metrics.json`).
 
 ## 1. Dataset Card
 
@@ -81,22 +81,24 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` (ideally on CUDA/Colab for QLoRA) and populate exact numbers from `outputs/metrics.json`.
+> **Executed on:** NVIDIA GeForce GTX 1650 (`cuda`, 4 GB VRAM), `SEED = 42`, `Qwen/Qwen2.5-0.5B-Instruct`, `train_samples = 180`, `val_samples = 32`, `NUM_EPOCHS = 1`, `MAX_SEQ_LEN = 256`. Exact values from `outputs/metrics.json`.
 
 | Model | Val Perplexity | ROUGE-L | Trainable (%) | Peak VRAM (GB) | Train Time (s) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Base (Untuned) | *pending* | *pending* | 0.0% | *pending* | 0.0 |
-| LoRA (`r=16`) | *pending* | *pending* | *pending* | *pending* | *pending* |
-| QLoRA (4-bit NF4) | *pending* | *pending* | *pending* | *pending* | *pending* |
+| Base (Untuned) | 16.832 | 0.1601 | 0.000% | **1.40** | 0.0 |
+| LoRA (`r=16`, FP16 + grad ckpt) | **12.022** | **0.1711** | 0.436% | 2.01 | 311.5 |
+| QLoRA (4-bit NF4, no grad ckpt) | 20.458 | 0.1238 | 0.682% | 2.75 | **56.4** |
 
 ### Why Did X Happen?
 
-*To be populated after executing `walkthrough.ipynb` — compare VRAM savings vs. quantization noise between LoRA and QLoRA, and inspect perplexity/ROUGE-L deltas over the untuned base model.*
+- **Why did LoRA (`r=16`) cut validation perplexity by 28.6% (`16.832 → 12.022`)?** Even a single epoch over 180 stratified Dolly-15k instructions adapts the `q/k/v/o` projections to Dolly's response format (`### Instruction / ### Response`) using only **0.436%** trainable parameters.
+- **Why did 4-bit NF4 QLoRA have higher perplexity (`20.458`) than Base (`16.832`) on a 0.5B model?** Two classic effects: (1) on a compact 0.5B parameter model, 4-bit quantization introduces noticeably larger relative rounding noise than on 7B+ models; (2) 1 epoch of 180 examples is too short for the LoRA adapter to fully compensate for NF4 quantization error.
+- **Why did QLoRA show *higher* peak VRAM (`2.75 GB`) than LoRA (`2.01 GB`) AND run 5.5× faster (`56.4 s` vs. `311.5 s`)?** LoRA ran with `gradient_checkpointing=True` (saving activation memory at the cost of recomputing forward passes), whereas QLoRA ran with `gradient_checkpointing=False` (keeping activations in VRAM for speed). Notice also why `trainable_pct` looks larger (`0.682%` vs. `0.436%`): bitsandbytes packs 4-bit weights into uint8 tensors, shrinking the reported total tensor element count in the denominator.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `outputs/01_eda.png` | Verify Dolly category balance and instruction/response word lengths. | Long tails inform `MAX_SEQ_LEN=384` truncation trade-offs. | *Pending run* |
-| `outputs/02_eval.png` | Side-by-side comparison of perplexity, ROUGE-L, and peak GPU VRAM. | Lower PPL, higher ROUGE-L, and lower VRAM mark the Pareto-optimal adapter config. | *Pending run* |
+| `outputs/01_eda.png` | Verify Dolly category balance and instruction/response word lengths. | Long tails inform `MAX_SEQ_LEN=256` truncation trade-offs. | *open_qa* dominates (~3,700 examples); most instructions are under 25 words and responses cluster under 100 words. |
+| `outputs/02_eval.png` | Side-by-side comparison of perplexity, ROUGE-L, and peak GPU VRAM. | Lower PPL, higher ROUGE-L, and lower VRAM mark the Pareto-optimal adapter config. | FP16 LoRA (`r=16`) achieves the best quality (PPL `12.022`, ROUGE-L `0.1711`), while QLoRA shines on speed (56.4s) and larger 7B+ models. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 
